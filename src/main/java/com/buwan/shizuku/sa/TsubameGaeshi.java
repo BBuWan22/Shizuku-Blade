@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,7 +33,7 @@ public class TsubameGaeshi {
             if (entity instanceof Player player) {
                 ServerLevel level = (ServerLevel)entity.level();
                 float damage = DAMAGE_SCALE;
-                int colorCode = entity.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(4286945);
+                int colorCode = BladeStateHelper.of(entity.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(4286945);
                 level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.8F);
                 TsubameGaeshi.SlashData slashData = new TsubameGaeshi.SlashData(damage, colorCode);
                 activeSlashes.put(player.getUUID(), slashData);

@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.shader.CosmicShaders;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.client.RenderOverrideEvent;
@@ -57,7 +59,7 @@ public final class CosmicBladeRenderer {
     public static void onRenderOverride(RenderOverrideEvent event) {
         ItemStack stack = event.getStack();
         if (stack != null && stack.getItem() instanceof ItemSlashBlade) {
-            String translationKey = stack.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+            String translationKey = BladeStateHelper.of(stack).map(ISlashBladeState::getTranslationKey).orElse("");
             if ("item.shizuku.mosmicblade".equals(translationKey)) {
                 String target = event.getTarget();
                 if (target != null && target.endsWith("_luminous")) {

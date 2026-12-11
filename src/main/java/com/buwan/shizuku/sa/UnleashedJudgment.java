@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.network.UnleashedInputPacket.Action;
 import com.buwan.shizuku.registry.SAComboRegistry;
 import java.util.HashMap;
@@ -24,7 +26,7 @@ public final class UnleashedJudgment {
     private UnleashedJudgment() {}
 
     public static boolean isBlade(ItemStack stack) {
-        return stack.getItem() instanceof ItemSlashBlade && stack.getCapability(ItemSlashBlade.BLADESTATE)
+        return stack.getItem() instanceof ItemSlashBlade && BladeStateHelper.of(stack)
             .map(state -> "item.shizuku.ymblade".equals(state.getTranslationKey())).orElse(false);
     }
 
@@ -86,7 +88,7 @@ public final class UnleashedJudgment {
         } else if (use != null) {
             uses.remove(id);
             if (use.player != player || use.blade != blade) return;
-            blade.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> {
+            BladeStateHelper.of(blade).ifPresent(state -> {
                 if (now - use.start < state.getFullChargeTicks(player)) return;
                 var tag = blade.getOrCreateTag();
                 if (!tag.hasUUID("shizuku:cast_blade")) tag.putUUID("shizuku:cast_blade", UUID.randomUUID());

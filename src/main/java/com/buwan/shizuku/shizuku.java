@@ -1,5 +1,7 @@
 package com.buwan.shizuku;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.CosmicBladeRenderer;
 import com.buwan.shizuku.client.FieldActivateInput;
 import com.buwan.shizuku.client.JudgmentVisuals;
@@ -56,6 +58,7 @@ import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -92,7 +95,7 @@ public class shizuku {
             .withTabsBefore(new ResourceLocation[]{SlashBladeCreativeGroup.SLASHBLADE_GROUP.getId()})
             .icon(() -> {
                 ItemStack stack = new ItemStack(SBItems.slashblade);
-                stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(s -> {
+                BladeStateHelper.of(stack).ifPresent(s -> {
                     s.setModel(new ResourceLocation("shizuku", "model/shizuku/shizuku.obj"));
                     s.setTexture(new ResourceLocation("shizuku", "model/shizuku/shizuku.png"));
                 });
@@ -130,7 +133,7 @@ public class shizuku {
                     output.accept(entry.getValue().getBlade());
                 });
             ItemStack engulfingLightning = new ItemStack(SBItems.slashblade);
-            engulfingLightning.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(s -> {
+            BladeStateHelper.of(engulfingLightning).ifPresent(s -> {
                 s.setComboRoot(SASlashArtRegistry.Leisa.getId());
                 s.addSpecialEffect(SERegistry.SHIZUKU.getId());
             });
@@ -216,6 +219,12 @@ public class shizuku {
             // 对应能力会自动跳过而不是抛异常。
             LOGGER.info("[Shizuku] \u5ba1\u5224\u5904\u51b3\u5c42\u81ea\u68c0: {}", com.buwan.shizuku.sa.JudgmentExecution.describe());
         });
+    }
+
+    /** 服务端配置命令：联机时让 OP 也能改那四个数值（配置页在多人下对非主机隐藏）。 */
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        com.buwan.shizuku.command.ShizukuCommands.register(event.getDispatcher());
     }
 
     @SubscribeEvent

@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client.tooltip;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.JudgmentControls;
 import com.buwan.shizuku.util.tooltip.ICustomTooltip;
 import com.google.common.collect.Multimap;
@@ -52,7 +54,7 @@ public class TooltipEventHandler {
         if (!stack.getItem().toString().contains("slashblade")) {
             return false;
         } else {
-            String stateKey = stack.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+            String stateKey = BladeStateHelper.of(stack).map(ISlashBladeState::getTranslationKey).orElse("");
             if ("item.shizuku.ymblade".equals(stateKey) || "shizuku:ymblade".equals(getBladeName(stack))) return true;
             if (!"item.shizuku.mosmicblade".equals(stateKey) && !"shizuku:mosmicblade".equals(getBladeName(stack))) {
                 String displayName = stack.getHoverName().getString();
@@ -99,7 +101,7 @@ public class TooltipEventHandler {
     }
 
     private static ICustomTooltip.TooltipType getTooltipTypeForBlade(ItemStack stack) {
-        String stateKey = stack.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+        String stateKey = BladeStateHelper.of(stack).map(ISlashBladeState::getTranslationKey).orElse("");
         if ("item.shizuku.mosmicblade".equals(stateKey)) {
             return ICustomTooltip.TooltipType.COSMIC;
         } else {

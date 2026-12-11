@@ -1,5 +1,7 @@
 package com.buwan.shizuku.server;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import java.util.Set;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.nbt.CompoundTag;
@@ -55,7 +57,7 @@ public class BladeProtectorServer {
                     }
 
                     if (!tag.contains("shizuku:protected_blade") && !tag.contains("shizuku:keep_on_death")) {
-                        return stack.getCapability(ItemSlashBlade.BLADESTATE).map(state -> {
+                        return BladeStateHelper.of(stack).map(state -> {
                             String bladeNamex = tag.getString("SB.SwordName");
                             return bladeNamex != null && (bladeNamex.contains("shizuku") || bladeNamex.contains("el") || bladeNamex.contains("ym"));
                         }).orElse(false);
