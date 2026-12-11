@@ -229,7 +229,7 @@ public class shizuku {
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        // 概率可在游戏内配置页 / config/shizuku-server.toml 里调（0 表示关闭）
+        // 概率可在游戏内配置页 / /shizuku config 里调（Forge 的服务端配置在 <存档>/serverconfig/ 下）
         if (this.isHostileMob(entity) && entity.getRandom().nextFloat() < com.buwan.shizuku.sa.JudgmentConfig.meowStoneDropChance()) {
             entity.spawnAtLocation((ItemLike)MEOW_STONE.get());
         }
