@@ -77,6 +77,7 @@
   "screen.shizuku.judgment.phase_ticks_hint": "没有遭遇 id 时，用多少 tick 内出现的附近 boss 来关联本次施法。",
   "screen.shizuku.judgment.phase_radius_hint": "没有遭遇 id 时，关联附近 boss 使用的半径（格）。",
   "screen.shizuku.judgment.readonly": "需要作弊权限（或服务器 OP）才能修改服务端配置",
+  "screen.shizuku.judgment.use_command": "联机时服务端配置请用 /shizuku config 修改",
   "screen.shizuku.judgment.meow_chance_hint": "敌对生物掉落喵石的概率（百分比，0-100）。0 表示不掉落。",
   "command.shizuku.config.unknown": "没有这个配置项：%s",
   "command.shizuku.config.not_a_number": "不是整数：%s",
@@ -90,5 +91,5 @@
   "command.shizuku.config.list_cleared": "%s 已清空",
   "command.shizuku.config.list_duplicate": "%s 里已经有 %s 了",
   "command.shizuku.config.list_missing": "%s 里没有 %s",
-  "command.shizuku.config.set": "%s 已设为 %s（已写回 shizuku-server.toml）"
+  "command.shizuku.config.set": "§a%s §r已成功修改为 §e%s"
 }

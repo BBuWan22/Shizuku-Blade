@@ -77,6 +77,7 @@
   "screen.shizuku.judgment.phase_ticks_hint": "Window (in ticks) used to link a nearby boss to a cast when it has no encounter id.",
   "screen.shizuku.judgment.phase_radius_hint": "Radius (in blocks) used when linking a nearby boss without an encounter id.",
   "screen.shizuku.judgment.readonly": "Cheats (or server OP) are required to change server-side config",
+  "screen.shizuku.judgment.use_command": "On a server, change server-side config with /shizuku config",
   "screen.shizuku.judgment.meow_chance_hint": "Percent chance (0-100) that a hostile mob drops a Meow Stone. 0 disables the drop.",
   "command.shizuku.config.unknown": "Unknown config key: %s",
   "command.shizuku.config.not_a_number": "Not an integer: %s",
@@ -90,5 +91,5 @@
   "command.shizuku.config.list_cleared": "%s cleared",
   "command.shizuku.config.list_duplicate": "%s already contains %s",
   "command.shizuku.config.list_missing": "%s does not contain %s",
-  "command.shizuku.config.set": "%s set to %s (saved to shizuku-server.toml)"
+  "command.shizuku.config.set": "§a%s §rset to §e%s"
 }

@@ -57,7 +57,8 @@ public final class JudgmentScreen extends Screen {
     private JudgmentScreen(Screen parent, boolean startOnConfig) {
         super(label("title"));
         this.parent = parent;
-        if (startOnConfig) {
+        // 没有作弊/OP 权限时配置页不存在，从 Mods 按钮进来就退回概览页
+        if (startOnConfig && hasConfigPermission()) {
             this.tab = Tab.CONFIG;
         }
     }
@@ -93,8 +94,11 @@ public final class JudgmentScreen extends Screen {
             b -> select(Tab.OVERVIEW), tab == Tab.OVERVIEW ? ButtonStyle.SELECTED : ButtonStyle.NAV, Icon.NONE));
         addRenderableWidget(new PanelButton(left + 6, top + HEADER_HEIGHT + 34, navWidth, animationLabel,
             b -> select(Tab.VISUALS), tab == Tab.VISUALS ? ButtonStyle.SELECTED : ButtonStyle.NAV, Icon.NONE));
-        addRenderableWidget(new PanelButton(left + 6, top + HEADER_HEIGHT + 60, navWidth, configLabel,
-            b -> select(Tab.CONFIG), tab == Tab.CONFIG ? ButtonStyle.SELECTED : ButtonStyle.NAV, Icon.NONE));
+        // 配置页只处理服务端数值：没有作弊/OP 权限时整页隐藏（3 个客户端开关在概览/动画页也都有）
+        if (hasConfigPermission()) {
+            addRenderableWidget(new PanelButton(left + 6, top + HEADER_HEIGHT + 60, navWidth, configLabel,
+                b -> select(Tab.CONFIG), tab == Tab.CONFIG ? ButtonStyle.SELECTED : ButtonStyle.NAV, Icon.NONE));
+        }
         addRenderableWidget(new PanelButton(left + panelWidth - 30, top + 5, 22, label("close"),
             b -> onClose(), ButtonStyle.NAV, Icon.CLOSE)).setTooltip(Tooltip.create(label("close")));
 
@@ -207,25 +211,30 @@ public final class JudgmentScreen extends Screen {
             JudgmentConfig::meowStoneDropPercent, JudgmentConfig::meowStoneDropPercent);
 
     private void setInt(IntSetting setting, int value) {
-        if (!canEditServerConfig()) {
-            // 行照常显示，但没有作弊/OP 权限时改了不生效，只给一句提示
+        if (!canWriteServerConfig()) {
+            // 有查看资格但写不了（联机服务器上的 OP）：提示去用命令
             if (minecraft.player != null) {
                 minecraft.player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("screen.shizuku.judgment.readonly"), true);
+                    net.minecraft.network.chat.Component.translatable("screen.shizuku.judgment.use_command"), true);
             }
             return;
         }
         setting.set().accept(Math.max(setting.min(), Math.min(setting.max(), value)));
     }
 
-    /**
-     * 能否真正修改服务端数值：必须是单人主机（联机时客户端拿到的只是同步过来的只读副本），
-     * 并且有作弊权限（权限等级 >= 2）。没有权限时行照常显示、只是点了不生效。
-     */
-    private static boolean canEditServerConfig() {
+    /** 有没有「配置页」的查看资格：单人开了作弊，或联机服务器上的 OP（权限等级 >= 2）。 */
+    private static boolean hasConfigPermission() {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        return mc.hasSingleplayerServer() && mc.player != null && mc.player.hasPermissions(2)
-            && JudgmentConfig.isLoaded();
+        return mc.player != null && mc.player.hasPermissions(2);
+    }
+
+    /**
+     * 能不能真正写入服务端数值：必须是单人主机 —— 联机时客户端拿到的只是同步过来的只读副本，
+     * 真正改法是在服务器上执行 {@code /shizuku config}。
+     */
+    private static boolean canWriteServerConfig() {
+        return net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer()
+            && hasConfigPermission() && JudgmentConfig.isLoaded();
     }
 
     /** 读当前值；配置没载入（例如联机但还没同步下来）时显示 "-"。 */
@@ -285,6 +294,9 @@ public final class JudgmentScreen extends Screen {
     }
 
     private void select(Tab selected) {
+        if (selected == Tab.CONFIG && !hasConfigPermission()) {
+            return;
+        }
         if (tab != selected) {
             tab = selected;
             boolRowY.clear();
@@ -384,7 +396,7 @@ public final class JudgmentScreen extends Screen {
             int valueX = contentX + contentWidth - 10 - stepper * 2 - 6 - 6 - font.width(valueText);
             graphics.drawString(font, fit(label(setting.labelKey()), valueX - contentX - textPad - 8),
                 contentX + textPad, textY, MUTED, false);
-            graphics.drawString(font, valueText, valueX, textY, canEditServerConfig() ? INK : MUTED, false);
+            graphics.drawString(font, valueText, valueX, textY, canWriteServerConfig() ? INK : MUTED, false);
         }
     }
 
