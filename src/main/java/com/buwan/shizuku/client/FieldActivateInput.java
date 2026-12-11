@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.network.FieldActivatePacket;
 import com.buwan.shizuku.network.PacketHandler;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
@@ -30,7 +32,7 @@ public final class FieldActivateInput {
                     if (mc.player != null) {
                         ItemStack held = mc.player.getMainHandItem();
                         if (held.getItem() instanceof ItemSlashBlade) {
-                            String key = held.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+                            String key = BladeStateHelper.of(held).map(ISlashBladeState::getTranslationKey).orElse("");
                             if ("item.shizuku.mosmicblade".equals(key)) {
                                 PacketHandler.INSTANCE.sendToServer(new FieldActivatePacket());
                             }

@@ -1,5 +1,7 @@
 package com.buwan.shizuku.mixin;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.EntityAbstractSummonedSword;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
@@ -44,7 +46,7 @@ public abstract class EntityAbstractSummonedSwordMixin {
             if (!(held.getItem() instanceof ItemSlashBlade)) {
                 return false;
             } else {
-                String key = held.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+                String key = BladeStateHelper.of(held).map(ISlashBladeState::getTranslationKey).orElse("");
                 return "item.shizuku.mosmicblade".equals(key);
             }
         } else {

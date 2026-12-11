@@ -1,5 +1,7 @@
 package com.buwan.shizuku;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.CosmicBladeRenderer;
 import com.buwan.shizuku.client.FieldActivateInput;
 import com.buwan.shizuku.client.JudgmentVisuals;
@@ -56,6 +58,7 @@ import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -92,7 +95,7 @@ public class shizuku {
             .withTabsBefore(new ResourceLocation[]{SlashBladeCreativeGroup.SLASHBLADE_GROUP.getId()})
             .icon(() -> {
                 ItemStack stack = new ItemStack(SBItems.slashblade);
-                stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(s -> {
+                BladeStateHelper.of(stack).ifPresent(s -> {
                     s.setModel(new ResourceLocation("shizuku", "model/shizuku/shizuku.obj"));
                     s.setTexture(new ResourceLocation("shizuku", "model/shizuku/shizuku.png"));
                 });
@@ -130,7 +133,7 @@ public class shizuku {
                     output.accept(entry.getValue().getBlade());
                 });
             ItemStack engulfingLightning = new ItemStack(SBItems.slashblade);
-            engulfingLightning.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(s -> {
+            BladeStateHelper.of(engulfingLightning).ifPresent(s -> {
                 s.setComboRoot(SASlashArtRegistry.Leisa.getId());
                 s.addSpecialEffect(SERegistry.SHIZUKU.getId());
             });
@@ -161,12 +164,11 @@ public class shizuku {
         SOUND_EVENTS.register(modEventBus);
         if (FMLEnvironment.dist.isClient()) {
             ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, JudgmentVisuals.CONFIG);
-            // Mods 列表里的「配置」按钮：注册 Forge 的配置界面扩展点，直接打开我们自己的配置页
-            // （以前没注册 ⇒ 按钮是灰的；Forge 1.20.1 只认这个扩展点，不认 GUI 工厂之类的约定）
-            ModLoadingContext.get().registerExtensionPoint(
-                net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
-                    (mc, parent) -> new com.buwan.shizuku.client.screen.JudgmentScreen(parent)));
+            // Mods 列表里的「配置」按钮：注册 Forge 的配置界面扩展点，直接打开我们自己的配置页。
+            // 注意：这里必须经 DistExecutor 走客户端专属类——如果直接在本类里 new ConfigScreenFactory，
+            // 专用服务器校验主类时会去解析 ConfigScreenHandler/Screen 而直接启动失败。
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> com.buwan.shizuku.client.ShizukuClientSetup::registerConfigScreen);
             modEventBus.addListener(SynthwaveShaderRegister::registerShaders);
             modEventBus.addListener(CosmicShaders.ModEvents::onRegisterShaders);
             modEventBus.addListener(CosmicShaders.ModEvents::onTextureStitch);
@@ -218,10 +220,16 @@ public class shizuku {
         });
     }
 
+    /** 服务端配置命令：联机时让 OP 也能改那四个数值（配置页在多人下对非主机隐藏）。 */
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        com.buwan.shizuku.command.ShizukuCommands.register(event.getDispatcher());
+    }
+
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        // 概率可在游戏内配置页 / config/shizuku-server.toml 里调（0 表示关闭）
+        // 概率可在游戏内配置页 / /shizuku config 里调（Forge 的服务端配置在 <存档>/serverconfig/ 下）
         if (this.isHostileMob(entity) && entity.getRandom().nextFloat() < com.buwan.shizuku.sa.JudgmentConfig.meowStoneDropChance()) {
             entity.spawnAtLocation((ItemLike)MEOW_STONE.get());
         }

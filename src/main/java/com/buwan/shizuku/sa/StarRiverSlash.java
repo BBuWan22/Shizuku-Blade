@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.shizuku;
 import java.util.EnumSet;
 import mods.flammpfeil.slashblade.SlashBlade;
@@ -38,7 +40,7 @@ public class StarRiverSlash {
         if (!entity.level().isClientSide()) {
             if (entity instanceof Player player) {
                 ServerLevel level = (ServerLevel)entity.level();
-                int colorCode = player.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(9662683);
+                int colorCode = BladeStateHelper.of(player.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(9662683);
                 float roll = randomPhantomRoll(player.getRandom());
                 AttackManager.playPiercingSoundAction(player);
                 spawnDrive(player, level, roll, 0.4F, colorCode, 0.7F, 1.0F, 16, 1.0F, KnockBacks.cancel);

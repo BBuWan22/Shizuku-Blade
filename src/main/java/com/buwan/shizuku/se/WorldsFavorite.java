@@ -1,5 +1,7 @@
 package com.buwan.shizuku.se;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.core.AgentHealthMethodHelper;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
@@ -157,9 +159,9 @@ public class WorldsFavorite extends SpecialEffect {
 
     public static boolean hasWorldsFavoriteStatic(LivingEntity entity) {
         ItemStack mainHand = entity.getMainHandItem();
-        if (!mainHand.isEmpty() && mainHand.getCapability(ItemSlashBlade.BLADESTATE).isPresent()) {
+        if (!mainHand.isEmpty() && BladeStateHelper.of(mainHand).isPresent()) {
             boolean[] hasEffect = new boolean[]{false};
-            mainHand.getCapability(ItemSlashBlade.BLADESTATE)
+            BladeStateHelper.of(mainHand)
                 .ifPresent(
                     state -> {
                         if (state.hasSpecialEffect(SERegistry.WORLDS_FAVORITE.getId())) {
@@ -175,9 +177,9 @@ public class WorldsFavorite extends SpecialEffect {
         }
 
         ItemStack offHand = entity.getOffhandItem();
-        if (!offHand.isEmpty() && offHand.getCapability(ItemSlashBlade.BLADESTATE).isPresent()) {
+        if (!offHand.isEmpty() && BladeStateHelper.of(offHand).isPresent()) {
             boolean[] hasEffect = new boolean[]{false};
-            offHand.getCapability(ItemSlashBlade.BLADESTATE)
+            BladeStateHelper.of(offHand)
                 .ifPresent(
                     state -> {
                         if (state.hasSpecialEffect(SERegistry.WORLDS_FAVORITE.getId())) {

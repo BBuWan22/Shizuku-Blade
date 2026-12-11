@@ -1,5 +1,7 @@
 package com.buwan.shizuku.mixin;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.shader.CosmicShaders;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -39,7 +41,7 @@ public abstract class SlashEffectRendererMixin {
             if (entity.getShooter() instanceof LivingEntity living) {
                 ItemStack held = living.getMainHandItem();
                 if (held.getItem() instanceof ItemSlashBlade) {
-                    String translationKey = held.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+                    String translationKey = BladeStateHelper.of(held).map(ISlashBladeState::getTranslationKey).orElse("");
                     if ("item.shizuku.mosmicblade".equals(translationKey)) {
                         Minecraft mc = Minecraft.getInstance();
                         if (mc.player != null) {

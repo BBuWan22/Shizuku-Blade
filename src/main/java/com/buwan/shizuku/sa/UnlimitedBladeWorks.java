@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.util.DamageCalculator;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +42,7 @@ public class UnlimitedBladeWorks {
                 List<LivingEntity> targets = findAllTargets(entity, level);
                 if (!targets.isEmpty()) {
                     List<Vec3> swordPositions = calculateSwordPositionsAboveTargets(targets);
-                    int colorCode = entity.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(16737095);
+                    int colorCode = BladeStateHelper.of(entity.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(16737095);
                     float damage = DamageCalculator.calculateRefinedDamage(entity, 1.0F);
                     UnlimitedBladeWorks.UBWData ubwData = new UnlimitedBladeWorks.UBWData(swordPositions, targets, damage, colorCode);
                     activeUBW.put(player.getUUID(), ubwData);
