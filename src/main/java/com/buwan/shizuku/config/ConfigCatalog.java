@@ -1,25 +1,25 @@
 package com.buwan.shizuku.config;
 
 import com.buwan.shizuku.sa.JudgmentConfig;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-import java.util.function.Supplier;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 /**
- * 命令可读写的<b>全部</b>配置项（J 键配置页只用到其中一部分）。
+ * 命令可读写的配置项 —— <b>从 ForgeConfigSpec 自动派生</b>，不手写清单。
  *
- * <p>分成两类：</p>
- * <ul>
- *   <li>{@link Side#SERVER}：写在 {@code config/shizuku-server.toml}，联机服务器上任何 OP 都能用命令改；</li>
- *   <li>{@link Side#CLIENT}：写在 {@code config/shizuku-client.toml}，只属于玩家自己这台客户端；
- *       专用服务器上根本没有这个配置文件，所以这些项<b>只在客户端环境（含单人）注册</b>，
- *       服务端命令无法替远端玩家改它们。</li>
- * </ul>
+ * <p>这样以后往 {@code JudgmentConfig} / {@code JudgmentVisuals} 里加新配置项时，
+ * {@code /shizuku config} 会自动多出对应子命令，不用回来改这里（唯一的额外成本是
+ * 想给新整数项做范围校验的话，往 {@link #INT_RANGES} 里补一条；不补也能用，只是不做范围检查）。</p>
+ *
+ * <p>名字取配置路径的<b>最后一段</b>（如 {@code observationTicks}），完整路径
+ * （{@code unleashedJudgment.observationTicks}）也能当别名用。同名冲突时以先收集到的为准，
+ * 并加后缀 {@code #2} 区分。</p>
  */
 public final class ConfigCatalog {
 
@@ -28,112 +28,192 @@ public final class ConfigCatalog {
     public interface Option {
         String name();
 
+        String fullPath();
+
         Side side();
+
+        Object current();
 
         String read();
 
-        String range();
+        String hint();
+
+        boolean isList();
+
+        List<String> asList();
+
+        void setList(List<String> values);
+
+        /** 整数是否在允许范围内；非整数项返回 true。 */
+        boolean inRange(int value);
+
+        /** 写入一个值（Integer / Boolean / List&lt;String&gt;），并保存到磁盘。 */
+        void apply(Object value);
     }
 
-    public record IntOption(String name, Side side, int min, int max,
-                            IntSupplier getter, IntConsumer setter) implements Option {
-        @Override
-        public String read() {
-            return Integer.toString(getter.getAsInt());
-        }
+    /** 已知整数配置的范围（自动派生拿不到 ValueSpec 的 range，这里按需补充；新项不补也能用）。 */
+    private static final Map<String, int[]> INT_RANGES = Map.of(
+        "meowStoneDropPercent", new int[] {0, 100},
+        "observationTicks", new int[] {1, Integer.MAX_VALUE},
+        "phaseTicks", new int[] {0, Integer.MAX_VALUE},
+        "phaseRadius", new int[] {1, 320}
+    );
 
-        @Override
-        public String range() {
-            return min + "~" + max;
-        }
-    }
-
-    public record BoolOption(String name, Side side,
-                             BooleanSupplier getter, Consumer<Boolean> setter) implements Option {
-        @Override
-        public String read() {
-            return Boolean.toString(getter.getAsBoolean());
-        }
-
-        @Override
-        public String range() {
-            return "true|false";
-        }
-    }
-
-    public record ListOption(String name, Side side,
-                             Supplier<List<? extends String>> getter,
-                             Consumer<List<String>> setter) implements Option {
-        @Override
-        public String read() {
-            List<? extends String> values = getter.get();
-            return values.isEmpty() ? "(空)" : String.join(", ", values);
-        }
-
-        @Override
-        public String range() {
-            return "add <值> | remove <值> | clear";
-        }
-    }
-
-    private static List<Option> cached;
+    private static Map<String, Option> cached;
 
     private ConfigCatalog() {
     }
 
     public static List<Option> all() {
-        if (cached == null) {
-            List<Option> list = new ArrayList<>();
-            // ---- 服务端（shizuku-server.toml） ----
-            list.add(new IntOption("meowstone", Side.SERVER, 0, 100,
-                JudgmentConfig::meowStoneDropPercent, JudgmentConfig::meowStoneDropPercent));
-            list.add(new IntOption("observationTicks", Side.SERVER, 1, Integer.MAX_VALUE,
-                JudgmentConfig::observationTicks, JudgmentConfig::observationTicks));
-            list.add(new IntOption("phaseTicks", Side.SERVER, 0, Integer.MAX_VALUE,
-                JudgmentConfig::phaseTicks, JudgmentConfig::phaseTicks));
-            list.add(new IntOption("phaseRadius", Side.SERVER, 1, 320,
-                JudgmentConfig::phaseRadius, JudgmentConfig::phaseRadius));
-            list.add(new ListOption("bossTypes", Side.SERVER,
-                JudgmentConfig::bossTypes, JudgmentConfig::bossTypes));
-            list.add(new ListOption("bossNamespaces", Side.SERVER,
-                JudgmentConfig::bossNamespaces, JudgmentConfig::bossNamespaces));
-            list.add(new ListOption("bossNameKeywords", Side.SERVER,
-                JudgmentConfig::bossNameKeywords, JudgmentConfig::bossNameKeywords));
-            list.add(new ListOption("encounterUuidKeys", Side.SERVER,
-                JudgmentConfig::encounterUuidKeys, JudgmentConfig::encounterUuidKeys));
-
-            // ---- 客户端（shizuku-client.toml）：专用服务器上没有这些配置文件 ----
-            if (FMLEnvironment.dist.isClient()) {
-                list.add(new BoolOption("damagePlayers", Side.CLIENT,
-                    () -> com.buwan.shizuku.client.JudgmentVisuals.DAMAGE_PLAYERS.get(),
-                    value -> {
-                        com.buwan.shizuku.client.JudgmentVisuals.DAMAGE_PLAYERS.set(value);
-                        com.buwan.shizuku.client.JudgmentVisuals.DAMAGE_PLAYERS.save();
-                    }));
-                list.add(new BoolOption("unleashed", Side.CLIENT,
-                    () -> com.buwan.shizuku.client.JudgmentVisuals.UNLEASHED.get(),
-                    value -> {
-                        com.buwan.shizuku.client.JudgmentVisuals.UNLEASHED.set(value);
-                        com.buwan.shizuku.client.JudgmentVisuals.UNLEASHED.save();
-                    }));
-                list.add(new BoolOption("screenEffect", Side.CLIENT,
-                    () -> com.buwan.shizuku.client.JudgmentVisuals.SCREEN_EFFECT.get(),
-                    value -> {
-                        com.buwan.shizuku.client.JudgmentVisuals.SCREEN_EFFECT.set(value);
-                        com.buwan.shizuku.client.JudgmentVisuals.SCREEN_EFFECT.save();
-                    }));
-            }
-            cached = List.copyOf(list);
-        }
-        return cached;
+        return List.copyOf(byName().values());
     }
 
-    public static Option find(String name) {
-        for (Option option : all()) {
-            if (option.name().equalsIgnoreCase(name)) {
+    public static Option find(String nameOrPath) {
+        if (nameOrPath == null) {
+            return null;
+        }
+        Map<String, Option> map = byName();
+        Option direct = map.get(nameOrPath.toLowerCase(Locale.ROOT));
+        if (direct != null) {
+            return direct;
+        }
+        for (Option option : map.values()) {
+            if (option.fullPath().equalsIgnoreCase(nameOrPath)) {
                 return option;
             }
         }
         return null;
+    }
+
+    private static Map<String, Option> byName() {
+        if (cached == null) {
+            Map<String, Option> map = new LinkedHashMap<>();
+            collect(JudgmentConfig.SPEC, Side.SERVER, map);
+            // 客户端配置只在客户端 JVM 里存在（专用服务器没有 shizuku-client.toml）
+            if (FMLEnvironment.dist.isClient()) {
+                collect(com.buwan.shizuku.client.JudgmentVisuals.CONFIG, Side.CLIENT, map);
+            }
+            cached = map;
+        }
+        return cached;
+    }
+
+    private static void collect(ForgeConfigSpec spec, Side side, Map<String, Option> out) {
+        walk(spec.getValues(), side, out);
+    }
+
+    private static void walk(UnmodifiableConfig config, Side side, Map<String, Option> out) {
+        for (Map.Entry<String, Object> entry : config.valueMap().entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof UnmodifiableConfig nested) {
+                walk(nested, side, out);
+            } else if (value instanceof ForgeConfigSpec.ConfigValue<?> configValue) {
+                SpecOption option = new SpecOption(side, configValue);
+                String key = option.name().toLowerCase(Locale.ROOT);
+                if (out.containsKey(key)) {
+                    key = key + "#" + (out.size() + 1);
+                }
+                out.put(key, option);
+            }
+        }
+    }
+
+    private static final class SpecOption implements Option {
+
+        private final Side side;
+        private final ForgeConfigSpec.ConfigValue<?> value;
+        private final List<String> path;
+
+        private SpecOption(Side side, ForgeConfigSpec.ConfigValue<?> value) {
+            this.side = side;
+            this.value = value;
+            this.path = value.getPath();
+        }
+
+        @Override
+        public String name() {
+            return path.get(path.size() - 1);
+        }
+
+        @Override
+        public String fullPath() {
+            return String.join(".", path);
+        }
+
+        @Override
+        public Side side() {
+            return side;
+        }
+
+        @Override
+        public Object current() {
+            return value.get();
+        }
+
+        @Override
+        public String read() {
+            Object current = current();
+            if (current instanceof List<?> list) {
+                if (list.isEmpty()) {
+                    return "(空)";
+                }
+                List<String> parts = new ArrayList<>();
+                for (Object item : list) {
+                    parts.add(String.valueOf(item));
+                }
+                return String.join(", ", parts);
+            }
+            return String.valueOf(current);
+        }
+
+        @Override
+        public String hint() {
+            Object current = current();
+            if (current instanceof List<?>) {
+                return "add <值> | remove <值> | clear";
+            }
+            if (current instanceof Boolean) {
+                return "true|false";
+            }
+            if (current instanceof Integer) {
+                int[] range = INT_RANGES.get(name());
+                return range == null ? "整数" : range[0] + "~" + range[1];
+            }
+            return current == null ? "?" : current.getClass().getSimpleName();
+        }
+
+        @Override
+        public boolean isList() {
+            return current() instanceof List<?>;
+        }
+
+        @Override
+        public List<String> asList() {
+            List<String> result = new ArrayList<>();
+            if (current() instanceof List<?> list) {
+                for (Object item : list) {
+                    result.add(String.valueOf(item));
+                }
+            }
+            return result;
+        }
+
+        @Override
+        public void setList(List<String> values) {
+            apply(List.copyOf(values));
+        }
+
+        @Override
+        public boolean inRange(int candidate) {
+            int[] range = INT_RANGES.get(name());
+            return range == null || (candidate >= range[0] && candidate <= range[1]);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public void apply(Object newValue) {
+            ((ForgeConfigSpec.ConfigValue<Object>) value).set(newValue);
+            value.save();
+        }
     }
 }
