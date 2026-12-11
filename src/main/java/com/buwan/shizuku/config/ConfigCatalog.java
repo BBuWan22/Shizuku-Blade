@@ -49,6 +49,9 @@ public final class ConfigCatalog {
 
         /** 写入一个值（Integer / Boolean / List&lt;String&gt;），并保存到磁盘。 */
         void apply(Object value);
+
+        /** 只改内存里的镜像值、<b>不写文件</b>（客户端收到服务端广播时用）。 */
+        void applyRemote(Object value);
     }
 
     /** 已知整数配置的范围（自动派生拿不到 ValueSpec 的 range，这里按需补充；新项不补也能用）。 */
@@ -214,6 +217,12 @@ public final class ConfigCatalog {
         public void apply(Object newValue) {
             ((ForgeConfigSpec.ConfigValue<Object>) value).set(newValue);
             value.save();
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public void applyRemote(Object newValue) {
+            ((ForgeConfigSpec.ConfigValue<Object>) value).set(newValue);
         }
     }
 }

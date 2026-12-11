@@ -193,33 +193,35 @@ public final class JudgmentScreen extends Screen {
     private record NetToggle(String key, net.minecraftforge.common.ForgeConfigSpec.ConfigValue<Boolean> setting) {}
 
     /** 配置页里可改的服务端数值（步长与范围跟 ForgeConfigSpec 一致）。 */
-    private record IntSetting(String labelKey, int min, int max, int step,
+    private record IntSetting(String labelKey, String configKey, int min, int max, int step,
                               java.util.function.IntSupplier get, java.util.function.IntConsumer set) {}
 
     private static final IntSetting[] CONFIG_INTS = new IntSetting[]{
-        new IntSetting("obs_ticks", 1, Integer.MAX_VALUE, 200,
+        new IntSetting("obs_ticks", "observationTicks", 1, Integer.MAX_VALUE, 200,
             JudgmentConfig::observationTicks, JudgmentConfig::observationTicks),
-        new IntSetting("phase_ticks", 0, Integer.MAX_VALUE, 20,
+        new IntSetting("phase_ticks", "phaseTicks", 0, Integer.MAX_VALUE, 20,
             JudgmentConfig::phaseTicks, JudgmentConfig::phaseTicks),
-        new IntSetting("phase_radius", 1, 320, 4,
+        new IntSetting("phase_radius", "phaseRadius", 1, 320, 4,
             JudgmentConfig::phaseRadius, JudgmentConfig::phaseRadius),
     };
 
     /** 喵石掉落概率（百分比，0~100，步长 1）。它是通用配置，不属于审判。 */
     private static final IntSetting MEOW_STONE =
-        new IntSetting("meow_chance", 0, 100, 1,
+        new IntSetting("meow_chance", "meowStoneDropPercent", 0, 100, 1,
             JudgmentConfig::meowStoneDropPercent, JudgmentConfig::meowStoneDropPercent);
 
     private void setInt(IntSetting setting, int value) {
-        if (!canWriteServerConfig()) {
-            // 有查看资格但写不了（联机服务器上的 OP）：提示去用命令
-            if (minecraft.player != null) {
-                minecraft.player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("screen.shizuku.judgment.use_command"), true);
-            }
+        int clamped = Math.max(setting.min(), Math.min(setting.max(), value));
+        if (canWriteServerConfig()) {
+            setting.set().accept(clamped);
             return;
         }
-        setting.set().accept(Math.max(setting.min(), Math.min(setting.max(), value)));
+        if (hasConfigPermission()) {
+            // 联机服务器上的 OP：客户端只是同步副本，交给服务端去改，
+            // 服务端改完会广播 ConfigValuePacket 把新值推回来
+            com.buwan.shizuku.network.PacketHandler.INSTANCE.sendToServer(
+                new com.buwan.shizuku.network.ConfigChangeRequestPacket(setting.configKey(), Integer.toString(clamped)));
+        }
     }
 
     /** 有没有「配置页」的查看资格：单人开了作弊，或联机服务器上的 OP（权限等级 >= 2）。 */

@@ -94,6 +94,7 @@ public final class ShizukuCommands {
                     option.name(), option.hint()));
             }
             option.apply(value);
+            broadcast(option.name());
             return ok(ctx, Component.translatable("command.shizuku.config.set", option.name(), value));
         }
         if (current instanceof Boolean) {
@@ -106,6 +107,7 @@ public final class ShizukuCommands {
                 return fail(ctx, Component.translatable("command.shizuku.config.not_a_bool", raw));
             }
             option.apply(value);
+            broadcast(option.name());
             return ok(ctx, Component.translatable("command.shizuku.config.set", option.name(), value));
         }
         if (option.isList()) {
@@ -159,6 +161,15 @@ public final class ShizukuCommands {
     private static int ok(CommandContext<CommandSourceStack> ctx, Component message) {
         ctx.getSource().sendSuccess(() -> message, true);
         return 1;
+    }
+
+    /** 改完配置后把新值广播给所有客户端（Forge 不会在运行时自动再同步 SERVER 配置）。 */
+    private static void broadcast(String key) {
+        Option option = ConfigCatalog.find(key);
+        if (option != null) {
+            com.buwan.shizuku.network.PacketHandler.sendToAll(
+                new com.buwan.shizuku.network.ConfigValuePacket(option.name(), option.read()));
+        }
     }
 
     private static int fail(CommandContext<CommandSourceStack> ctx, Component message) {

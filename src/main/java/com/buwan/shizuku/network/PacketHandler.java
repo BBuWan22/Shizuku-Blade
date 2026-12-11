@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * 频道资源名固定为 shizuku:main，收发都走这里，便于统一版本号校验。
  */
 public class PacketHandler {
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
     private static int packetId = 0;
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("shizuku", "main"), () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals
@@ -54,6 +54,16 @@ public class PacketHandler {
         INSTANCE.messageBuilder(UnleashedInputPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
             .encoder(UnleashedInputPacket::encode).decoder(UnleashedInputPacket::decode)
             .consumerMainThread(UnleashedInputPacket::handle).add();
+        INSTANCE.messageBuilder(ConfigChangeRequestPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(ConfigChangeRequestPacket::encode)
+            .decoder(ConfigChangeRequestPacket::decode)
+            .consumerMainThread(ConfigChangeRequestPacket::handle)
+            .add();
+        INSTANCE.messageBuilder(ConfigValuePacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
+            .encoder(ConfigValuePacket::encode)
+            .decoder(ConfigValuePacket::decode)
+            .consumerMainThread(ConfigValuePacket::handle)
+            .add();
         INSTANCE.messageBuilder(JudgmentImpactPacket.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
             .encoder(JudgmentImpactPacket::encode)
             .decoder(JudgmentImpactPacket::decode)
