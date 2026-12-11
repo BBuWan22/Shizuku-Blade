@@ -163,9 +163,6 @@ public final class JudgmentScreen extends Screen {
             rowY += rowHeight;
         }
 
-        if (!serverConfigEditable()) {
-            return;
-        }
         int stepper = stepperSize(rowHeight);
         int gap = 6;
         IntSetting[] intRows = new IntSetting[]{CONFIG_INTS[0], CONFIG_INTS[1], CONFIG_INTS[2], MEOW_STONE};
@@ -210,11 +207,34 @@ public final class JudgmentScreen extends Screen {
             JudgmentConfig::meowStoneDropPercent, JudgmentConfig::meowStoneDropPercent);
 
     private void setInt(IntSetting setting, int value) {
+        if (!canEditServerConfig()) {
+            // 行照常显示，但没有作弊/OP 权限时改了不生效，只给一句提示
+            if (minecraft.player != null) {
+                minecraft.player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("screen.shizuku.judgment.readonly"), true);
+            }
+            return;
+        }
         setting.set().accept(Math.max(setting.min(), Math.min(setting.max(), value)));
     }
 
-    private static boolean serverConfigEditable() {
-        return net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer() && JudgmentConfig.isLoaded();
+    /**
+     * 能否真正修改服务端数值：必须是单人主机（联机时客户端拿到的只是同步过来的只读副本），
+     * 并且有作弊权限（权限等级 >= 2）。没有权限时行照常显示、只是点了不生效。
+     */
+    private static boolean canEditServerConfig() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.hasSingleplayerServer() && mc.player != null && mc.player.hasPermissions(2)
+            && JudgmentConfig.isLoaded();
+    }
+
+    /** 读当前值；配置没载入（例如联机但还没同步下来）时显示 "-"。 */
+    private static String readIntValue(IntSetting setting) {
+        try {
+            return Integer.toString(setting.get().getAsInt());
+        } catch (Exception e) {
+            return "-";
+        }
     }
 
     private int configRowsStart() {
@@ -227,7 +247,8 @@ public final class JudgmentScreen extends Screen {
     }
 
     private int configRowCount() {
-        return serverConfigEditable() ? 7 : 4;
+        // 3 个客户端开关 + 4 个服务端数值：服务端那 4 行在无权限时也照常显示，只是改了不生效
+        return 7;
     }
 
     private int configRowHeight() {
@@ -359,15 +380,11 @@ public final class JudgmentScreen extends Screen {
             IntSetting setting = intRowSetting.get(j);
             int y = intRowY.get(j);
             int textY = y + (rowHeight - 8) / 2;
-            String valueText = Integer.toString(setting.get().getAsInt());
+            String valueText = readIntValue(setting);
             int valueX = contentX + contentWidth - 10 - stepper * 2 - 6 - 6 - font.width(valueText);
             graphics.drawString(font, fit(label(setting.labelKey()), valueX - contentX - textPad - 8),
                 contentX + textPad, textY, MUTED, false);
-            graphics.drawString(font, valueText, valueX, textY, INK, false);
-        }
-        if (!serverConfigEditable()) {
-            int y = boxY + 1 + rowHeight * 3 + (rowHeight - 8) / 2;
-            graphics.drawString(font, fit(label("server_only"), contentWidth - textPad * 2), contentX + textPad, y, MUTED, false);
+            graphics.drawString(font, valueText, valueX, textY, canEditServerConfig() ? INK : MUTED, false);
         }
     }
 
