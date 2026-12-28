@@ -32,6 +32,7 @@ import org.jetbrains.annotations.NotNull;
  * 配方转移（一键把材料摆进 9x9 界面）以及界面里的配方点击区域。
  */
 @JeiPlugin
+@me.shedaniel.rei.plugincompatibilities.api.REIPluginCompatIgnore
 public class ShizukuJeiPlugin implements IModPlugin {
     public static final ResourceLocation UID = shizuku.prefix("jei_plugin");
 
