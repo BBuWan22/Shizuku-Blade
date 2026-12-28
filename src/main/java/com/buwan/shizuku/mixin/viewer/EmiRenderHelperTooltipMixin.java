@@ -4,8 +4,10 @@ import com.buwan.shizuku.client.tooltip.TooltipEventHandler;
 import dev.emi.emi.EmiRenderHelper;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.runtime.EmiDrawContext;
+import dev.emi.emi.screen.RecipeScreen;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,12 +36,23 @@ public abstract class EmiRenderHelperTooltipMixin {
     private static void shizuku$customTooltip(Screen screen, EmiDrawContext context,
                                               List<ClientTooltipComponent> tooltip, int x, int y,
                                               CallbackInfo ci) {
-        EmiStackInteraction hovered = EmiApi.getHoveredStack(x, y, true);
+        // RecipeScreen 的 hovered 状态是它自己的（hoveredWidget / getHoveredStack），
+        // EmiApi.getHoveredStack 只覆盖右侧物品栏那条路，在合成表页面会返回空
+        EmiIngredient hovered = null;
+        if (screen instanceof RecipeScreen recipeScreen) {
+            hovered = recipeScreen.getHoveredStack();
+        }
+        if (hovered == null || hovered.isEmpty()) {
+            EmiStackInteraction interaction = EmiApi.getHoveredStack(x, y, true);
+            if (interaction != null && !interaction.isEmpty()) {
+                hovered = interaction.getStack();
+            }
+        }
         if (hovered == null || hovered.isEmpty()) {
             return;
         }
         GuiGraphics graphics = context.raw();
-        for (EmiStack emiStack : hovered.getStack().getEmiStacks()) {
+        for (EmiStack emiStack : hovered.getEmiStacks()) {
             ItemStack stack = emiStack.getItemStack();
             if (stack == null || stack.isEmpty()) {
                 continue;
