@@ -5,6 +5,7 @@ import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.runtime.EmiDrawContext;
 import dev.emi.emi.screen.EmiScreenBase;
+import dev.emi.emi.screen.EmiScreenManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +29,13 @@ public abstract class EmiTooltipMixin {
     )
     private static void shizuku$customTooltip(EmiDrawContext context, int mouseX, int mouseY, float delta,
                                               EmiScreenBase base, CallbackInfo ci) {
+        // 只在悬停 EMI 自己的侧边栏（物品列表等）时接管：
+        // 容器界面里的物品由 Forge 的 RenderTooltipEvent（本 mod 已接管）负责，
+        // 合成表页面里的槽位由 EmiRenderHelperTooltipMixin（drawTooltip）负责；否则这里会再画一份 → 两个 tooltip 重叠
+        EmiScreenManager.ScreenSpace space = EmiScreenManager.getHoveredSpace(mouseX, mouseY);
+        if (space == null || space.getType() == dev.emi.emi.config.SidebarType.NONE) {
+            return;
+        }
         EmiStackInteraction hovered = EmiApi.getHoveredStack(mouseX, mouseY, true);
         if (hovered == null || hovered.isEmpty()) {
             return;
