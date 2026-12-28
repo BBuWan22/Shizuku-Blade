@@ -36,8 +36,18 @@ public abstract class EmiRenderHelperTooltipMixin {
     private static void shizuku$customTooltip(Screen screen, EmiDrawContext context,
                                               List<ClientTooltipComponent> tooltip, int x, int y,
                                               CallbackInfo ci) {
-        // RecipeScreen 的 hovered 状态是它自己的（hoveredWidget / getHoveredStack），
-        // EmiApi.getHoveredStack 只覆盖右侧物品栏那条路，在合成表页面会返回空
+        // RecipeScreen.render 的顺序是：hoveredWidget=null → widget.getTooltip → drawTooltip → hoveredWidget=widget，
+        // 所以 drawTooltip 时 getHoveredStack() 还是空的；改用 SlotWidgetTooltipMixin 记下的栈。
+        if (screen instanceof RecipeScreen && ViewerTooltipBridge.pendingStack != null) {
+            ItemStack pending = ViewerTooltipBridge.pendingStack;
+            ViewerTooltipBridge.pendingStack = null;
+            if (!pending.isEmpty()
+                    && TooltipEventHandler.tryRender(context.raw(), pending, Minecraft.getInstance().font, x + 12, y - 12)) {
+                ci.cancel();
+                return;
+            }
+        }
+        // 兜底：RecipeScreen 的 hoveredWidget / 右侧物品栏
         EmiIngredient hovered = null;
         if (screen instanceof RecipeScreen recipeScreen) {
             hovered = recipeScreen.getHoveredStack();

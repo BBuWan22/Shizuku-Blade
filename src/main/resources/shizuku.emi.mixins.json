@@ -6,7 +6,9 @@
   "plugin": "com.buwan.shizuku.mixin.viewer.ViewerMixinPlugin",
   "client": [
     "EmiTooltipMixin",
-    "EmiRenderHelperTooltipMixin"
+    "EmiRenderHelperTooltipMixin",
+    "SlotWidgetTooltipMixin",
+    "RecipeScreenTooltipResetMixin"
   ],
   "injectors": {
     "defaultRequire": 0
