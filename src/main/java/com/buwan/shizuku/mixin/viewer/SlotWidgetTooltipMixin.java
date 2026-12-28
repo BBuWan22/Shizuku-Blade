@@ -31,6 +31,7 @@ public abstract class SlotWidgetTooltipMixin {
             ItemStack itemStack = emiStack.getItemStack();
             if (itemStack != null && !itemStack.isEmpty()) {
                 ViewerTooltipBridge.pendingStack = itemStack;
+                com.buwan.shizuku.client.tooltip.ViewerTooltipDebug.log("SlotWidget.getTooltip item=" + itemStack.getItem());
                 return;
             }
         }
