@@ -5,15 +5,15 @@ import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
 import dev.emi.emi.EmiRenderHelper;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.stack.EmiStack;
-import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.runtime.EmiDrawContext;
-import dev.emi.emi.screen.RecipeScreen;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,13 +21,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * EMI 的合成表页面（RecipeScreen）直接调用 {@code EmiRenderHelper.drawTooltip} 绘制槽位 tooltip，
- * 不经过 {@code EmiScreenManager.renderCurrentTooltip}（那是右侧物品栏用的）。
- * 这里再拦一层 drawTooltip：按鼠标位置取 EMI 当前悬停的物品，命中自定义 tooltip 的刀就改用
- * {@link TooltipEventHandler#tryRender} 绘制。
+ * EMI 的 tooltip 全部是自绘的（右侧物品栏经 {@code EmiScreenManager.renderCurrentTooltip}、
+ * 合成表页面经 {@code RecipeScreen.render}），但最终都调用这里这个 5 参 {@code drawTooltip}。
+ *
+ * <p>我们只在<b>这一个</b>入口接管自定义 tooltip：命中两把特殊刀时改为自己的绘制器并取消 EMI 的原绘制，
+ * 这样无论 EMI 有几条路径调用它，每个 tooltip 都只会画一份（以前在 renderCurrentTooltip 也接管，
+ * 结果背包页、合成表页都出现两个 tooltip 重叠）。</p>
+ *
+ * <p>悬停物品的取法：合成表页面槽位用 {@link SlotWidgetTooltipMixin} 记在
+ * {@link ViewerTooltipBridge#pendingStack} 里的（RecipeScreen.render 先 hoveredWidget=null 再 drawTooltip，
+ * getHoveredStack() 是空的）；右侧物品栏/其它用 {@link EmiApi#getHoveredStack}；再不行兜底看容器界面的悬停槽位。</p>
  */
 @Mixin(value = EmiRenderHelper.class, remap = false)
 public abstract class EmiRenderHelperTooltipMixin {
+
     @Inject(
             method = "drawTooltip(Lnet/minecraft/client/gui/screens/Screen;Ldev/emi/emi/runtime/EmiDrawContext;Ljava/util/List;II)V",
             at = @At("HEAD"),
@@ -37,41 +44,36 @@ public abstract class EmiRenderHelperTooltipMixin {
     private static void shizuku$customTooltip(Screen screen, EmiDrawContext context,
                                               List<ClientTooltipComponent> tooltip, int x, int y,
                                               CallbackInfo ci) {
-        // RecipeScreen.render 的顺序是：hoveredWidget=null → widget.getTooltip → drawTooltip → hoveredWidget=widget，
-        // 所以 drawTooltip 时 getHoveredStack() 还是空的；改用 SlotWidgetTooltipMixin 记下的栈。
-        if (screen instanceof RecipeScreen && ViewerTooltipBridge.pendingStack != null) {
-            ItemStack pending = ViewerTooltipBridge.pendingStack;
+        ItemStack stack = null;
+
+        if (ViewerTooltipBridge.pendingStack != null) {
+            stack = ViewerTooltipBridge.pendingStack;
             ViewerTooltipBridge.pendingStack = null;
-            if (!pending.isEmpty()
-                    && TooltipEventHandler.tryRender(context.raw(), pending, Minecraft.getInstance().font, x + 12, y - 12)) {
-                ci.cancel();
-                return;
+        }
+        if (stack == null) {
+            EmiStackInteraction hovered = EmiApi.getHoveredStack(x, y, true);
+            if (hovered != null && !hovered.isEmpty()) {
+                for (EmiStack emiStack : hovered.getStack().getEmiStacks()) {
+                    ItemStack candidate = emiStack.getItemStack();
+                    if (candidate != null && !candidate.isEmpty()) {
+                        stack = candidate;
+                        break;
+                    }
+                }
             }
         }
-        // 兜底：RecipeScreen 的 hoveredWidget / 右侧物品栏
-        EmiIngredient hovered = null;
-        if (screen instanceof RecipeScreen recipeScreen) {
-            hovered = recipeScreen.getHoveredStack();
-        }
-        if (hovered == null || hovered.isEmpty()) {
-            EmiStackInteraction interaction = EmiApi.getHoveredStack(x, y, true);
-            if (interaction != null && !interaction.isEmpty()) {
-                hovered = interaction.getStack();
+        if (stack == null && screen instanceof AbstractContainerScreen<?> containerScreen) {
+            Slot slot = containerScreen.getSlotUnderMouse();
+            if (slot != null && slot.hasItem()) {
+                stack = slot.getItem();
             }
         }
-        if (hovered == null || hovered.isEmpty()) {
+        if (stack == null || stack.isEmpty()) {
             return;
         }
         GuiGraphics graphics = context.raw();
-        for (EmiStack emiStack : hovered.getEmiStacks()) {
-            ItemStack stack = emiStack.getItemStack();
-            if (stack == null || stack.isEmpty()) {
-                continue;
-            }
-            if (TooltipEventHandler.tryRender(graphics, stack, Minecraft.getInstance().font, x + 12, y - 12)) {
-                ci.cancel();
-                return;
-            }
+        if (TooltipEventHandler.tryRender(graphics, stack, Minecraft.getInstance().font, x + 12, y - 12)) {
+            ci.cancel();
         }
     }
 }
