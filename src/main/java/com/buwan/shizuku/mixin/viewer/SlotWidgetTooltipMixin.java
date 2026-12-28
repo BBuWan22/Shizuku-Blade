@@ -1,7 +1,6 @@
 package com.buwan.shizuku.mixin.viewer;
 
 import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
-
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.SlotWidget;
@@ -31,7 +30,6 @@ public abstract class SlotWidgetTooltipMixin {
             ItemStack itemStack = emiStack.getItemStack();
             if (itemStack != null && !itemStack.isEmpty()) {
                 ViewerTooltipBridge.pendingStack = itemStack;
-                com.buwan.shizuku.client.tooltip.ViewerTooltipDebug.log("SlotWidget.getTooltip item=" + itemStack.getItem());
                 return;
             }
         }

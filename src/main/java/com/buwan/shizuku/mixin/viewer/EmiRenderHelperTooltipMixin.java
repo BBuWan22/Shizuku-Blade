@@ -2,7 +2,6 @@ package com.buwan.shizuku.mixin.viewer;
 
 import com.buwan.shizuku.client.tooltip.TooltipEventHandler;
 import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
-import com.buwan.shizuku.client.tooltip.ViewerTooltipDebug;
 import dev.emi.emi.EmiRenderHelper;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.stack.EmiStack;
@@ -55,14 +54,14 @@ public abstract class EmiRenderHelperTooltipMixin {
         if (tooltip == null || tooltip.isEmpty()) {
             return;
         }
-        String source = "none";
         ItemStack stack = null;
 
+        // 合成表页槽位：SlotWidgetTooltipMixin 记下的（drawTooltip 时 RecipeScreen.getHoveredStack() 还是空的）
         if (ViewerTooltipBridge.pendingStack != null) {
             stack = ViewerTooltipBridge.pendingStack;
             ViewerTooltipBridge.pendingStack = null;
-            source = "pending";
         }
+        // 侧边栏 / 其它 EMI 悬停（x, y 为鼠标坐标）
         if (stack == null) {
             EmiStackInteraction hovered = EmiApi.getHoveredStack(x, y, true);
             if (hovered != null && !hovered.isEmpty()) {
@@ -73,28 +72,20 @@ public abstract class EmiRenderHelperTooltipMixin {
                         break;
                     }
                 }
-                if (stack != null) {
-                    source = "getHoveredStack";
-                }
             }
         }
+        // 兜底：容器界面上悬停的槽位
         if (stack == null && screen instanceof AbstractContainerScreen<?> containerScreen) {
             Slot slot = containerScreen.getSlotUnderMouse();
             if (slot != null && slot.hasItem()) {
                 stack = slot.getItem();
-                source = "slotUnderMouse";
             }
         }
-        boolean rendered = false;
         if (stack != null && !stack.isEmpty()) {
             GuiGraphics graphics = context.raw();
-            rendered = TooltipEventHandler.tryRender(graphics, stack, Minecraft.getInstance().font, x + 12, y - 12);
-            if (rendered) {
+            if (TooltipEventHandler.tryRender(graphics, stack, Minecraft.getInstance().font, x + 12, y - 12)) {
                 ci.cancel();
             }
         }
-        ViewerTooltipDebug.log("drawTooltip screen=" + screen.getClass().getSimpleName() + " x=" + x + " y=" + y
-                + " lines=" + tooltip.size() + " source=" + source + " item=" + (stack == null ? "-" : stack.getItem())
-                + " custom=" + rendered);
     }
 }
