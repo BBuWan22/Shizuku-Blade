@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,12 +23,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * EMI 的 tooltip 全部是自绘的（右侧物品栏经 {@code EmiScreenManager.renderCurrentTooltip}、
- * 合成表页面经 {@code RecipeScreen.render}），但最终都调用这里这个 5 参 {@code drawTooltip}。
+ * EMI 的 tooltip 全部是自绘的（侧边栏经 {@code EmiScreenManager.renderCurrentTooltip}、
+ * 合成表页面经 {@code RecipeScreen.render}），但最终都汇聚到这里这个 7 参 {@code drawTooltip}：
+ * 5 参 / 6 参 {@code drawTooltip} 和 {@code drawLeftTooltip}（侧边栏在屏幕右半边、rtl=true 时走它）
+ * 内部都转调 7 参重载。
  *
- * <p>我们只在<b>这一个</b>入口接管自定义 tooltip：命中两把特殊刀时改为自己的绘制器并取消 EMI 的原绘制，
+ * <p>所以只拦 7 参重载一个入口即可覆盖全部路径：命中两把特殊刀时改为自己的绘制器并取消 EMI 的原绘制，
  * 这样无论 EMI 有几条路径调用它，每个 tooltip 都只会画一份（以前在 renderCurrentTooltip 也接管，
- * 结果背包页、合成表页都出现两个 tooltip 重叠）。</p>
+ * 结果背包页、合成表页都出现两个 tooltip 重叠；只在 5 参 drawTooltip 拦时，右侧边栏走 drawLeftTooltip
+ * 绕过了我们 → 侧边栏还是原版）。</p>
  *
  * <p>悬停物品的取法：合成表页面槽位用 {@link SlotWidgetTooltipMixin} 记在
  * {@link ViewerTooltipBridge#pendingStack} 里的（RecipeScreen.render 先 hoveredWidget=null 再 drawTooltip，
@@ -37,13 +41,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EmiRenderHelperTooltipMixin {
 
     @Inject(
-            method = "drawTooltip(Lnet/minecraft/client/gui/screens/Screen;Ldev/emi/emi/runtime/EmiDrawContext;Ljava/util/List;II)V",
+            method = "drawTooltip(Lnet/minecraft/client/gui/screens/Screen;Ldev/emi/emi/runtime/EmiDrawContext;Ljava/util/List;IIILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;)V",
             at = @At("HEAD"),
             cancellable = true,
             remap = false
     )
     private static void shizuku$customTooltip(Screen screen, EmiDrawContext context,
-                                              List<ClientTooltipComponent> tooltip, int x, int y,
+                                              List<ClientTooltipComponent> tooltip, int x, int y, int z,
+                                              ClientTooltipPositioner positioner,
                                               CallbackInfo ci) {
         // EMI 在容器界面悬停物品时也会调用 drawTooltip（tooltip 列表为空，本来什么都不画）——
         // 空列表时若还接管，会额外画一份自定义 tooltip，和 Forge RenderTooltipEvent 的那份重叠
