@@ -45,6 +45,11 @@ public abstract class EmiRenderHelperTooltipMixin {
     private static void shizuku$customTooltip(Screen screen, EmiDrawContext context,
                                               List<ClientTooltipComponent> tooltip, int x, int y,
                                               CallbackInfo ci) {
+        // EMI 在容器界面悬停物品时也会调用 drawTooltip（tooltip 列表为空，本来什么都不画）——
+        // 空列表时若还接管，会额外画一份自定义 tooltip，和 Forge RenderTooltipEvent 的那份重叠
+        if (tooltip == null || tooltip.isEmpty()) {
+            return;
+        }
         String source = "none";
         ItemStack stack = null;
 

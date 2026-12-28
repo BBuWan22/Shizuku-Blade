@@ -19,15 +19,9 @@ public final class ViewerMixinPlugin implements IMixinConfigPlugin {
     public String getRefMapperConfig() { return null; }
 
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        String modId = null;
-        if (mixinClassName.contains(".Rei")) {
-            modId = "roughlyenoughitems";
-        } else if (mixinClassName.contains(".Emi")) {
-            modId = "emi";
-        }
-        if (modId == null) {
-            return false;
-        }
+        // 这个包里的 mixin 只有两类：ReiXxx（REI）和其余全部是 EMI 的（EmiRenderHelperTooltipMixin、
+        // SlotWidgetTooltipMixin、RecipeScreenTooltipResetMixin —— 名字不带 Emi 前缀也算 EMI）
+        String modId = mixinClassName.contains(".Rei") ? "roughlyenoughitems" : "emi";
         LoadingModList list = LoadingModList.get();
         return list != null && list.getModFileById(modId) != null;
     }
