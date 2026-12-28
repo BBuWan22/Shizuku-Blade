@@ -1,6 +1,7 @@
 package com.buwan.shizuku.mixin.viewer;
 
 import com.buwan.shizuku.client.tooltip.TooltipEventHandler;
+import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
 import dev.emi.emi.EmiRenderHelper;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.stack.EmiStack;

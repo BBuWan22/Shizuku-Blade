@@ -1,5 +1,7 @@
 package com.buwan.shizuku.mixin.viewer;
 
+import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
+
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.SlotWidget;

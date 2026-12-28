@@ -1,5 +1,7 @@
 package com.buwan.shizuku.mixin.viewer;
 
+import com.buwan.shizuku.client.tooltip.ViewerTooltipBridge;
+
 import dev.emi.emi.screen.RecipeScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;

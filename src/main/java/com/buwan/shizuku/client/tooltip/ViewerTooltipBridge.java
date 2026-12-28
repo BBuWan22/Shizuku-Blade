@@ -1,4 +1,4 @@
-package com.buwan.shizuku.mixin.viewer;
+package com.buwan.shizuku.client.tooltip;
 
 import net.minecraft.world.item.ItemStack;
 
