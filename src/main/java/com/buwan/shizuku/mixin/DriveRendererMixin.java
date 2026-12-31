@@ -1,5 +1,7 @@
 package com.buwan.shizuku.mixin;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.shader.CosmicShaders;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -66,7 +68,7 @@ public abstract class DriveRendererMixin {
             ItemStack held = living.getMainHandItem();
             return !(held.getItem() instanceof ItemSlashBlade)
                 ? false
-                : held.getCapability(ItemSlashBlade.BLADESTATE).map(s -> "item.shizuku.mosmicblade".equals(s.getTranslationKey())).orElse(false);
+                : BladeStateHelper.of(held).map(s -> "item.shizuku.mosmicblade".equals(s.getTranslationKey())).orElse(false);
         } else {
             return false;
         }

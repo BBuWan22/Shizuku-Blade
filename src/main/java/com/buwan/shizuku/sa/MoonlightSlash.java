@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,7 +34,7 @@ public class MoonlightSlash {
             if (entity instanceof Player player) {
                 ServerLevel level = (ServerLevel)entity.level();
                 float damage = DAMAGE_SCALE;
-                int colorCode = entity.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(14743295);
+                int colorCode = BladeStateHelper.of(entity.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(14743295);
                 level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.3F);
                 MoonlightSlash.SlashData slashData = new MoonlightSlash.SlashData(damage, colorCode);
                 activeSlashes.put(player.getUUID(), slashData);

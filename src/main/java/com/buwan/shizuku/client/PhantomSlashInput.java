@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.network.PacketHandler;
 import com.buwan.shizuku.network.PhantomSlashPacket;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
@@ -30,7 +32,7 @@ public final class PhantomSlashInput {
                 if (mc.hitResult != null && mc.hitResult.getType() == Type.MISS) {
                     ItemStack held = mc.player.getMainHandItem();
                     if (held.getItem() instanceof ItemSlashBlade) {
-                        String key = held.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+                        String key = BladeStateHelper.of(held).map(ISlashBladeState::getTranslationKey).orElse("");
                         if ("item.shizuku.mosmicblade".equals(key)) {
                             event.setCanceled(true);
                             mc.player.swing(InteractionHand.MAIN_HAND);

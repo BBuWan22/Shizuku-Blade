@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.registry.SASlashArtRegistry;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.client.Minecraft;
@@ -36,7 +38,7 @@ public class YmsaChargeHandler {
                 } else {
                     boolean isUsing = mc.player.isUsingItem();
                     int usingTicks = mc.player.getTicksUsingItem();
-                    mainHand.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> {
+                    BladeStateHelper.of(mainHand).ifPresent(state -> {
                         boolean isYmsa = state.getSlashArts().equals(SASlashArtRegistry.Ymsa.get());
                         logState(isUsing, usingTicks, isYmsa);
                         // 必须按住超过阈值才算「蓄力中」：轻点不会出特效

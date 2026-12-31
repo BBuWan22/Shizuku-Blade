@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.network.GalaxyFieldPacket;
 import com.buwan.shizuku.network.PacketHandler;
 import com.buwan.shizuku.util.DamageCalculator;
@@ -76,7 +78,7 @@ public class GalaxyField {
         ItemStack held = player.getMainHandItem();
         return !(held.getItem() instanceof ItemSlashBlade)
             ? false
-            : held.getCapability(ItemSlashBlade.BLADESTATE).map(s -> "item.shizuku.mosmicblade".equals(s.getTranslationKey())).orElse(false);
+            : BladeStateHelper.of(held).map(s -> "item.shizuku.mosmicblade".equals(s.getTranslationKey())).orElse(false);
     }
 
     private static void applyDamage(GalaxyField.FieldData data) {

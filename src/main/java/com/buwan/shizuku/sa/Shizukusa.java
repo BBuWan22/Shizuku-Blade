@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.shizuku;
 import com.buwan.shizuku.util.DamageCalculator;
 import java.util.ArrayList;
@@ -35,7 +37,7 @@ public class Shizukusa {
     };
 
     public static void doSlash(LivingEntity playerIn, float speed) {
-        int colorCode = playerIn.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(-13421569);
+        int colorCode = BladeStateHelper.of(playerIn.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(-13421569);
         doSlash(playerIn, speed, colorCode, true);
     }
 
@@ -60,8 +62,7 @@ public class Shizukusa {
                 }
             }
 
-            playerIn.getMainHandItem()
-                .getCapability(ItemSlashBlade.BLADESTATE)
+            BladeStateHelper.of(playerIn.getMainHandItem())
                 .ifPresent(
                     state -> {
                         Level worldIn = playerIn.level();
@@ -122,7 +123,7 @@ public class Shizukusa {
             judgementCut.setPos(entityx.getX(), entityx.getY(), entityx.getZ());
             judgementCut.setOwner(owner);
             judgementCut.setSilent(true);
-            stack.getCapability(ItemSlashBlade.BLADESTATE).ifPresent(state -> judgementCut.setColor(state.getColorCode()));
+            BladeStateHelper.of(stack).ifPresent(state -> judgementCut.setColor(state.getColorCode()));
             owner.getCapability(ConcentrationRankCapabilityProvider.RANK_POINT).ifPresent(rank -> judgementCut.setRank(rank.getRankLevel(level.getGameTime())));
             level.addFreshEntity(judgementCut);
         }

@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.util.DamageCalculator;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
@@ -24,7 +26,7 @@ public class CosmicCrossSlash {
         if (!entity.level().isClientSide()) {
             if (entity instanceof Player player) {
                 ServerLevel level = (ServerLevel)entity.level();
-                int colorCode = entity.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(9662683);
+                int colorCode = BladeStateHelper.of(entity.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(9662683);
                 float finalDamage = DamageCalculator.calculateRefinedDamage(entity, 1.0F);
                 level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5F, 1.5F);
                 createCosmicAura(level, entity.position(), entity.getLookAngle());

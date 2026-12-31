@@ -1,5 +1,7 @@
 package com.buwan.shizuku.client.tooltip;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.client.JudgmentControls;
 import com.buwan.shizuku.util.tooltip.ICustomTooltip;
 import com.google.common.collect.Multimap;
@@ -8,6 +10,7 @@ import java.util.List;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.item.ItemSlashBlade;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -42,6 +45,28 @@ public class TooltipEventHandler {
         }
     }
 
+    /**
+     * 给 REI / EMI 这类「自绘 tooltip」的配方查看器用：命中自定义 tooltip 的物品就沿用自己的绘制器画出来并返回 true。
+     * 它们的 tooltip 不走原版 {@code GuiGraphics.renderTooltip}，所以 Forge 的 RenderTooltipEvent 不会触发。
+     */
+    public static boolean tryRender(GuiGraphics graphics, ItemStack stack, Font font, int x, int y) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        ICustomTooltip.TooltipType tooltipType = null;
+        if (stack.getItem() instanceof ICustomTooltip customTooltipItem) {
+            tooltipType = customTooltipItem.getTooltipType();
+        } else if (isShizukuNamedBlade(stack)) {
+            tooltipType = getTooltipTypeForBlade(stack);
+        }
+        if (tooltipType == null) {
+            return false;
+        }
+        List<Component> textLines = generateTooltipText(stack, font, tooltipType);
+        ShizukuTooltipRenderer.renderCustomTooltip(graphics, textLines, x, y, font, tooltipType);
+        return true;
+    }
+
     private static void renderCustomTooltip(Pre event, ItemStack stack, ICustomTooltip.TooltipType tooltipType) {
         event.setCanceled(true);
         List<Component> textLines = generateTooltipText(stack, event.getFont(), tooltipType);
@@ -52,7 +77,7 @@ public class TooltipEventHandler {
         if (!stack.getItem().toString().contains("slashblade")) {
             return false;
         } else {
-            String stateKey = stack.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+            String stateKey = BladeStateHelper.of(stack).map(ISlashBladeState::getTranslationKey).orElse("");
             if ("item.shizuku.ymblade".equals(stateKey) || "shizuku:ymblade".equals(getBladeName(stack))) return true;
             if (!"item.shizuku.mosmicblade".equals(stateKey) && !"shizuku:mosmicblade".equals(getBladeName(stack))) {
                 String displayName = stack.getHoverName().getString();
@@ -99,7 +124,7 @@ public class TooltipEventHandler {
     }
 
     private static ICustomTooltip.TooltipType getTooltipTypeForBlade(ItemStack stack) {
-        String stateKey = stack.getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+        String stateKey = BladeStateHelper.of(stack).map(ISlashBladeState::getTranslationKey).orElse("");
         if ("item.shizuku.mosmicblade".equals(stateKey)) {
             return ICustomTooltip.TooltipType.COSMIC;
         } else {

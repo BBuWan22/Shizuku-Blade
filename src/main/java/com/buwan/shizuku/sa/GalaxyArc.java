@@ -1,5 +1,7 @@
 package com.buwan.shizuku.sa;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.util.DamageCalculator;
 import java.util.List;
 import mods.flammpfeil.slashblade.SlashBlade.RegistryEvents;
@@ -42,7 +44,7 @@ public class GalaxyArc {
         if (!entity.level().isClientSide()) {
             if (entity instanceof Player player) {
                 ServerLevel level = (ServerLevel)entity.level();
-                int color = player.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(9662683);
+                int color = BladeStateHelper.of(player.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(9662683);
                 Vec3 dir = player.getLookAngle();
                 Vec3 pos = player.position().add(0.0, player.getEyeHeight() * 0.75 + 0.4, 0.0).add(player.getLookAngle().scale(0.3));
                 EntityDrive drive = new EntityDrive(RegistryEvents.Drive, level);
@@ -68,7 +70,7 @@ public class GalaxyArc {
             if (entity instanceof Player player) {
                 if (index >= 0 && index < QI_ROLLS.length) {
                     ServerLevel level = (ServerLevel)entity.level();
-                    int color = player.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getColorCode).orElse(9662683);
+                    int color = BladeStateHelper.of(player.getMainHandItem()).map(ISlashBladeState::getColorCode).orElse(9662683);
                     float damage = DamageCalculator.calculateRefinedDamage(player, 1.0F) * 1.5F;
                     Vec3 pos = player.position().add(0.0, player.getEyeHeight() * 0.75 + 0.3, 0.0).add(player.getLookAngle().scale(1.100000011920929));
                     spawnSlashEffect(player, level, QI_ROLLS[index], pos, color, 0.0F, 2.2F, 20, index == 5, KnockBacks.smash);
@@ -96,7 +98,7 @@ public class GalaxyArc {
         Player player, ServerLevel level, float roll, Vec3 pos, int color, float damage, float size, int lifetime, boolean crit, KnockBacks knockback
     ) {
         ItemStack blade = player.getMainHandItem();
-        LazyOptional<ISlashBladeState> stateOpt = blade.getCapability(ItemSlashBlade.BLADESTATE);
+        LazyOptional<ISlashBladeState> stateOpt = BladeStateHelper.of(blade);
         if (stateOpt.isPresent()) {
             DoSlashEvent event = new DoSlashEvent(
                 blade, (ISlashBladeState)stateOpt.orElseThrow(NullPointerException::new), player, roll, crit, damage, knockback

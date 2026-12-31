@@ -79,6 +79,20 @@ public class ShizukuCraftingTableCategory implements IRecipeCategory<ITierCrafti
         return this.icon;
     }
 
+    /**
+     * 背景贴图（189x163 的那块）。
+     *
+     * <p>JEI 15.20 起 {@code getBackground()} 只是默认方法（返回 null），JEI 自己用
+     * {@link #draw} 画背景；但 <b>REI 的 JEI 兼容层（REIPC）把 {@code getBackground()}
+     * 声明为抽象方法并直接调用</b>，不覆写就会在 setupDisplay 时抛 {@code AbstractMethodError}
+     * （REI 界面显示 "Failed to initiate setupDisplay"）。所以这里必须显式返回。</p>
+     */
+    @NotNull
+    @Override
+    public IDrawable getBackground() {
+        return this.background;
+    }
+
     @Override
     public int getWidth() {
         return 189;

@@ -97,5 +97,43 @@ public final class JudgmentConfig {
             + ", encounterKeys=" + ENCOUNTER_KEYS.get().size();
     }
 
+    // ---- 列表类配置的读写（命令用；配置文件里也能直接改） ----
+
+    public static List<String> bossTypes() {
+        return List.copyOf(TYPES.get());
+    }
+
+    public static void bossTypes(List<String> values) {
+        TYPES.set(List.copyOf(values));
+        TYPES.save();
+    }
+
+    public static List<String> bossNamespaces() {
+        return List.copyOf(NAMESPACES.get());
+    }
+
+    public static void bossNamespaces(List<String> values) {
+        NAMESPACES.set(List.copyOf(values));
+        NAMESPACES.save();
+    }
+
+    public static List<String> bossNameKeywords() {
+        return List.copyOf(KEYWORDS.get());
+    }
+
+    public static void bossNameKeywords(List<String> values) {
+        KEYWORDS.set(List.copyOf(values));
+        KEYWORDS.save();
+    }
+
+    public static List<String> encounterUuidKeys() {
+        return List.copyOf(ENCOUNTER_KEYS.get());
+    }
+
+    public static void encounterUuidKeys(List<String> values) {
+        ENCOUNTER_KEYS.set(List.copyOf(values));
+        ENCOUNTER_KEYS.save();
+    }
+
     private JudgmentConfig() {}
 }

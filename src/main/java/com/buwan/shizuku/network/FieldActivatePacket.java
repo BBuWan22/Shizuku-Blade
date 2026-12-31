@@ -1,5 +1,7 @@
 package com.buwan.shizuku.network;
 
+import com.buwan.shizuku.util.BladeStateHelper;
+
 import com.buwan.shizuku.sa.GalaxyField;
 import java.util.function.Supplier;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
@@ -23,7 +25,7 @@ public class FieldActivatePacket {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player != null) {
-                String key = player.getMainHandItem().getCapability(ItemSlashBlade.BLADESTATE).map(ISlashBladeState::getTranslationKey).orElse("");
+                String key = BladeStateHelper.of(player.getMainHandItem()).map(ISlashBladeState::getTranslationKey).orElse("");
                 if ("item.shizuku.mosmicblade".equals(key)) {
                     GalaxyField.toggleField(player);
                 }
