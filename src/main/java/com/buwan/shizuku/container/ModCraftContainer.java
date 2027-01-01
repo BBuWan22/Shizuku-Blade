@@ -15,11 +15,13 @@ import org.jetbrains.annotations.NotNull;
 public class ModCraftContainer extends TransientCraftingContainer {
     private final AbstractContainerMenu menu;
     private final ItemStackHandler inventory;
+    private final Runnable markInventoryChanged;
 
-    public ModCraftContainer(AbstractContainerMenu menu, ItemStackHandler inventory, int size) {
+    public ModCraftContainer(AbstractContainerMenu menu, ItemStackHandler inventory, int size, Runnable markInventoryChanged) {
         super(menu, size, size);
         this.menu = menu;
         this.inventory = inventory;
+        this.markInventoryChanged = markInventoryChanged;
     }
 
     @Override
@@ -64,6 +66,12 @@ public class ModCraftContainer extends TransientCraftingContainer {
     public void setItem(int slot, @NotNull ItemStack stack) {
         this.inventory.setStackInSlot(slot, stack);
         this.menu.slotsChanged(this);
+    }
+
+    @Override
+    public void setChanged() {
+        // 原版菜单可以直接修改已有堆叠的数量，再通过 Slot#setChanged 通知容器。
+        this.markInventoryChanged.run();
     }
 
     @Override

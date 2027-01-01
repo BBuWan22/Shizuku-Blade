@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 5 参 / 6 参 {@code drawTooltip} 和 {@code drawLeftTooltip}（侧边栏在屏幕右半边、rtl=true 时走它）
  * 内部都转调 7 参重载。
  *
- * <p>所以只拦 7 参重载一个入口即可覆盖全部路径：命中两把特殊刀时改为自己的绘制器并取消 EMI 的原绘制，
+ * <p>所以只拦 7 参重载一个入口即可覆盖全部路径：命中有自定义 tooltip 的刀时改为自己的绘制器并取消 EMI 的原绘制，
  * 这样无论 EMI 有几条路径调用它，每个 tooltip 都只会画一份（以前在 renderCurrentTooltip 也接管，
  * 结果背包页、合成表页都出现两个 tooltip 重叠；只在 5 参 drawTooltip 拦时，右侧边栏走 drawLeftTooltip
  * 绕过了我们 → 侧边栏还是原版）。</p>

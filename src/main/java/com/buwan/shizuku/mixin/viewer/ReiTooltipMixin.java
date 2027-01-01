@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * REI 的 tooltip 是自绘的（{@code ScreenOverlayImpl.renderTooltip} -> renderTooltipInner），
  * 不走原版 {@code GuiGraphics.renderTooltip}，所以 Forge 的 RenderTooltipEvent 不会触发 ——
- * 两把特殊刀的渐变/彩虹/立绘 tooltip 在 REI 里会退化成原版样子。这里在 REI 的入口拦下来，
+ * 自定义的渐变/彩虹/立绘 tooltip 在 REI 里会退化成原版样子。这里在 REI 的入口拦下来，
  * 命中自定义 tooltip 的刀就交给 {@link TooltipEventHandler#tryRender} 自定义绘制。
  */
 @Mixin(value = me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl.class, remap = false)

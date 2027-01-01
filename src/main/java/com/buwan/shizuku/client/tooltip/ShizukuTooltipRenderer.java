@@ -45,7 +45,7 @@ public class ShizukuTooltipRenderer {
     @SubscribeEvent
     public static void onTooltipRender(Pre event) {
         ItemStack stack = event.getItemStack();
-        if (isShizukuNamedBlade(stack)) {
+        if (!TooltipEventHandler.isGalaxyBlade(stack) && isShizukuNamedBlade(stack)) {
             event.setCanceled(true);
             List<Component> textLines = generateTooltipText(stack, event.getFont());
             renderCustomTooltip(event.getGraphics(), textLines, event.getX(), event.getY(), event.getFont());

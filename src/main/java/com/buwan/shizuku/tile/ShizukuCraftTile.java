@@ -28,7 +28,12 @@ import org.jetbrains.annotations.Nullable;
 public class ShizukuCraftTile extends BlockEntity implements MenuProvider {
     public static final int GRID = 9;
     public static final int SLOT_COUNT = 81;
-    private final ItemStackHandler inventory = new ItemStackHandler(81);
+    private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            ShizukuCraftTile.this.setChanged();
+        }
+    };
     private LazyOptional<IItemHandler> capability = LazyOptional.of(() -> this.inventory);
 
     public ShizukuCraftTile(BlockPos pos, BlockState blockState) {
