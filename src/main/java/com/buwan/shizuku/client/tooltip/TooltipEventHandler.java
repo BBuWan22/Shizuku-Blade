@@ -3,8 +3,6 @@ package com.buwan.shizuku.client.tooltip;
 import com.buwan.shizuku.util.BladeStateHelper;
 
 import com.buwan.shizuku.client.JudgmentControls;
-import com.buwan.shizuku.util.tooltip.ICustomTooltip;
-import com.google.common.collect.Multimap;
 import java.util.ArrayList;
 import java.util.List;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
@@ -14,11 +12,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag.Default;
 import net.minecraftforge.client.event.RenderTooltipEvent.Pre;
@@ -55,20 +48,11 @@ public class TooltipEventHandler {
      * 它们的 tooltip 不走原版 {@code GuiGraphics.renderTooltip}，所以 Forge 的 RenderTooltipEvent 不会触发。
      */
     public static boolean tryRender(GuiGraphics graphics, ItemStack stack, Font font, int x, int y) {
-        if (stack == null || stack.isEmpty() || isGalaxyBlade(stack)) {
-            return false;
-        }
-        ICustomTooltip.TooltipType tooltipType = null;
-        if (stack.getItem() instanceof ICustomTooltip customTooltipItem) {
-            tooltipType = customTooltipItem.getTooltipType();
-        } else if (isShizukuNamedBlade(stack)) {
-            tooltipType = getTooltipTypeForBlade(stack);
-        }
-        if (tooltipType == null) {
+        if (stack == null || stack.isEmpty() || isGalaxyBlade(stack) || !isShizukuNamedBlade(stack)) {
             return false;
         }
         List<Component> textLines = generateTooltipText(stack);
-        ShizukuTooltipRenderer.renderCustomTooltip(graphics, textLines, x, y, font, tooltipType);
+        ShizukuTooltipRenderer.renderCustomTooltip(graphics, textLines, x, y, font);
         return true;
     }
 
@@ -105,38 +89,7 @@ public class TooltipEventHandler {
     }
 
     private static boolean isJudgmentBlade(ItemStack stack) {
-        return stack.getItem() instanceof ItemSlashBlade && getTooltipTypeForBlade(stack) == ICustomTooltip.TooltipType.DEFAULT
-            && isShizukuNamedBlade(stack);
-    }
-
-    private static ICustomTooltip.TooltipType getTooltipTypeForBlade(ItemStack stack) {
-        String bladeName = getBladeName(stack);
-        if (bladeName == null) {
-            return ICustomTooltip.TooltipType.DEFAULT;
-        }
-        return switch (bladeName) {
-            case "shizuku:tornado_blade" -> ICustomTooltip.TooltipType.TORNADO;
-            case "shizuku:void_blade" -> ICustomTooltip.TooltipType.VOID;
-            case "shizuku:time_blade" -> ICustomTooltip.TooltipType.TIME;
-            case "shizuku:teleport_blade" -> ICustomTooltip.TooltipType.TELEPORT;
-            case "shizuku:unlimited_blade" -> ICustomTooltip.TooltipType.LEGENDARY;
-            case "shizuku:moonlight_blade" -> ICustomTooltip.TooltipType.MYSTIC;
-            case "shizuku:ganjo_natsuki_blade" -> ICustomTooltip.TooltipType.SUMMER;
-            default -> ICustomTooltip.TooltipType.DEFAULT;
-        };
-    }
-
-    private static int getAttackDamage(ItemStack stack) {
-        double dmg = 1.0;
-        Multimap<Attribute, AttributeModifier> attrs = stack.getAttributeModifiers(EquipmentSlot.MAINHAND);
-
-        for (AttributeModifier mod : attrs.get(Attributes.ATTACK_DAMAGE)) {
-            if (mod.getOperation() == Operation.ADDITION) {
-                dmg += mod.getAmount();
-            }
-        }
-
-        return (int)dmg;
+        return stack.getItem() instanceof ItemSlashBlade && isShizukuNamedBlade(stack);
     }
 
     private static String getBladeName(ItemStack stack) {
