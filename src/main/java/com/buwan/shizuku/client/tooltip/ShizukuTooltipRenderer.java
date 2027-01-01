@@ -2,7 +2,6 @@ package com.buwan.shizuku.client.tooltip;
 
 import com.buwan.shizuku.util.tooltip.ColorHelper;
 import com.buwan.shizuku.util.tooltip.GradientConfig;
-import com.buwan.shizuku.util.tooltip.ICustomTooltip;
 import com.buwan.shizuku.util.tooltip.RainbowTextUtil;
 import com.buwan.shizuku.util.tooltip.RoundedRectRenderer;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -11,11 +10,9 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -27,20 +24,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.event.RenderTooltipEvent.Pre;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector4i;
 
 /**
  * 自定义 tooltip 的绘制实现：圆角面板 + 渐变边框 + 立绘 + 彩虹渐变文字。
+ * 仅无铭「有名」等刀使用（星河刀自 3.9.0 起改用原版 tooltip）。
  *
- * 两个入口（容器内与 JEI 内各一套重载），都从 TooltipEventHandler 转发进来；
+ * 入口从 TooltipEventHandler / onTooltipRender 转发进来（容器、JEI、REI、EMI 都走这里）；
  * 面板尺寸按文本行数动态计算，颜色取自 GradientConfig / RainbowTextUtil。
  */
 public class ShizukuTooltipRenderer {
     private static final ResourceLocation SHIZUKU_BACKGROUND = ResourceLocation.fromNamespaceAndPath("shizuku", "textures/gui/shizuku_blade_bg.png");
-    private static final int SEPARATOR_COLOR = -2130739136;
 
     @SubscribeEvent
     public static void onTooltipRender(Pre event) {
@@ -112,12 +107,7 @@ public class ShizukuTooltipRenderer {
     }
 
     public static void renderCustomTooltip(GuiGraphics graphics, List<Component> components, int x, int y, Font font) {
-        renderCustomTooltip(graphics, components, x, y, font, ICustomTooltip.TooltipType.DEFAULT);
-    }
-
-    public static void renderCustomTooltip(GuiGraphics graphics, List<Component> components, int x, int y, Font font, ICustomTooltip.TooltipType tooltipType) {
         if (!components.isEmpty()) {
-            boolean cosmic = tooltipType == ICustomTooltip.TooltipType.COSMIC;
             List<Integer> palette = ColorHelper.ShizukuBlade;
             List<Integer> lastLineColors = ColorHelper.ShizukuBlade_B;
             PoseStack poseStack = graphics.pose();
@@ -150,12 +140,8 @@ public class ShizukuTooltipRenderer {
             x = 0;
             y = 0;
 
-            if (!cosmic) {
-                renderShizukuBackground(graphics, x - 80, y - 140, 300, 320);
-                renderTooltipBackground(graphics, x, y, maxWidth, tooltipHeight, palette);
-            } else {
-                renderTooltipBorderOnly(graphics, x, y, maxWidth, tooltipHeight, palette);
-            }
+            renderShizukuBackground(graphics, x - 80, y - 140, 300, 320);
+            renderTooltipBackground(graphics, x, y, maxWidth, tooltipHeight, palette);
 
             int currentY = y + 8;
 
@@ -172,69 +158,6 @@ public class ShizukuTooltipRenderer {
 
             poseStack.popPose();
         }
-    }
-
-    private static void renderRingHalf(
-        GuiGraphics graphics,
-        float centerX,
-        float centerY,
-        float outerRadius,
-        float innerRadius,
-        float tiltAngleX,
-        float rotationZ,
-        int segments,
-        VertexConsumer consumer,
-        boolean isFrontHalf,
-        List<Integer> colors
-    ) {
-        PoseStack poseStack = graphics.pose();
-        poseStack.pushPose();
-        RenderSystem.setShader(GameRenderer::getPositionShader);
-        Minecraft mc = Minecraft.getInstance();
-        long time = System.currentTimeMillis();
-        poseStack.translate(centerX, centerY, 0.0F);
-        poseStack.mulPose(new Quaternionf().rotationZ((float)Math.toRadians(rotationZ)));
-        poseStack.translate(-centerX, -centerY, 0.0F);
-        Matrix4f pose = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
-        float tiltScaleX = 1.0F - tiltAngleX * 0.9F;
-        float nx = 0.0F;
-        float ny = 0.0F;
-        float nz = 1.0F;
-
-        for (int i = 0; i < segments; i++) {
-            float angle1 = (float)((Math.PI * 2) * i / segments);
-            float angle2 = (float)((Math.PI * 2) * (i + 1) / segments);
-            float x1Outer = centerX + (float)Math.cos(angle1) * outerRadius;
-            float y1Outer = centerY + (float)Math.sin(angle1) * outerRadius * tiltScaleX;
-            float x2Outer = centerX + (float)Math.cos(angle2) * outerRadius;
-            float y2Outer = centerY + (float)Math.sin(angle2) * outerRadius * tiltScaleX;
-            float x1Inner = centerX + (float)Math.cos(angle1) * innerRadius;
-            float y1Inner = centerY + (float)Math.sin(angle1) * innerRadius * tiltScaleX;
-            float x2Inner = centerX + (float)Math.cos(angle2) * innerRadius;
-            float y2Inner = centerY + (float)Math.sin(angle2) * innerRadius * tiltScaleX;
-            float avgY1 = (y1Outer + y1Inner) / 2.0F;
-            float avgY2 = (y2Outer + y2Inner) / 2.0F;
-            float z1 = (avgY1 - centerY) / (outerRadius * tiltScaleX) * 2.5F;
-            float z2 = (avgY2 - centerY) / (outerRadius * tiltScaleX) * 2.5F;
-            float avgZ = (z1 + z2) / 2.0F;
-            if ((!isFrontHalf || !(avgZ <= 0.0F)) && (isFrontHalf || !(avgZ > 0.0F))) {
-                int colorIndex = i * colors.size() / segments;
-                int color = colors.get(colorIndex % colors.size());
-                int r = color >> 16 & 0xFF;
-                int g = color >> 8 & 0xFF;
-                int b = color & 0xFF;
-                consumer.vertex(pose, x1Outer, y1Outer, z1).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-                consumer.vertex(pose, x1Inner, y1Inner, z1).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-                consumer.vertex(pose, x2Inner, y2Inner, z2).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-                consumer.vertex(pose, x1Outer, y1Outer, z1).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-                consumer.vertex(pose, x2Inner, y2Inner, z2).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-                consumer.vertex(pose, x2Outer, y2Outer, z2).color(r, g, b, 255).normal(nx, ny, nz).endVertex();
-            }
-        }
-
-        graphics.bufferSource().endBatch();
-        poseStack.popPose();
     }
 
     private static void renderShizukuBackground(GuiGraphics graphics, int x, int y, int width, int height) {
@@ -282,30 +205,6 @@ public class ShizukuTooltipRenderer {
         RoundedRectRenderer.renderRoundedRect(
             graphics, x, y, width, height, cornerRadius, cornerRadius, cornerRadius, cornerRadius, new Vector4i(135, 206, 250, 220), segments
         );
-        RoundedRectRenderer.renderRoundedRectBorderGradient(
-            graphics,
-            x,
-            y,
-            width,
-            height,
-            cornerRadius,
-            cornerRadius,
-            cornerRadius,
-            cornerRadius,
-            1.0F,
-            borderGradient,
-            new Vector4i(255, 255, 255, 255),
-            segments
-        );
-        poseStack.popPose();
-    }
-
-    private static void renderTooltipBorderOnly(GuiGraphics graphics, int x, int y, int width, int height, List<Integer> borderColors) {
-        PoseStack poseStack = graphics.pose();
-        poseStack.pushPose();
-        float cornerRadius = 12.0F;
-        int segments = 16;
-        GradientConfig borderGradient = new GradientConfig(borderColors, 2.0F, GradientConfig.GradientType.BORDER_CIRCULAR, true);
         RoundedRectRenderer.renderRoundedRectBorderGradient(
             graphics,
             x,
